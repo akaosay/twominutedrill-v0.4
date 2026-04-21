@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Two-Minute Drill · v0.4</title>
+<style>
+  :root {
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f4ef;
+    --color-background-tertiary: #ebe9e0;
+    --color-text-primary: #1a1a1a;
+    --color-text-secondary: #555;
+    --color-text-tertiary: #888;
+    --color-border-tertiary: rgba(0,0,0,0.15);
+    --color-border-secondary: rgba(0,0,0,0.3);
+    --color-border-primary: rgba(0,0,0,0.4);
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); background: var(--color-background-tertiary); color: var(--color-text-primary); min-height: 100vh; padding: 2rem 1rem; }
+  .container { max-width: 680px; margin: 0 auto; }
+  .sim { padding: 1rem 0; }
+
+  /* ==== PREGAME / MENU ==== */
+  .pregame { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); padding: 2rem 1.5rem; text-align: center; margin-bottom: 1rem; position: relative; overflow: hidden; }
+  .pregame::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #0C447C, #378ADD, #0C447C); }
+  .pregame-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--color-text-tertiary); margin-bottom: 10px; font-weight: 500; }
+  .pregame-title { font-size: 32px; font-weight: 500; margin-bottom: 6px; letter-spacing: -0.02em; }
+  .pregame-sub { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 1.5rem; line-height: 1.5; }
+  .pregame-matchup { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .team-pill { padding: 8px 16px; border-radius: var(--border-radius-md); font-size: 14px; font-weight: 500; }
+  .team-you { background: #E6F1FB; color: #0C447C; }
+  .team-them { background: #FCEBEB; color: #791F1F; }
+  .vs-divider { font-size: 12px; color: var(--color-text-tertiary); letter-spacing: 0.1em; }
+  .pregame-situation { display: inline-flex; flex-direction: column; gap: 6px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px 20px; margin-bottom: 1.5rem; font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; text-align: left; }
+  .situation-line { display: flex; justify-content: space-between; gap: 20px; }
+  .situation-key { color: var(--color-text-tertiary); }
+  .situation-val { font-weight: 500; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+  .btn-start { padding: 14px 32px; border-radius: var(--border-radius-md); border: 0.5px solid #378ADD; background: #0C447C; color: white; font-size: 15px; font-weight: 500; cursor: pointer; }
+  .btn-start:hover { background: #185FA5; }
+
+  /* ==== RECORD STRIP ==== */
+  .record-strip { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 8px 14px; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--color-text-secondary); }
+  .record-left { display: flex; gap: 16px; align-items: center; }
+  .record-stat { display: flex; align-items: baseline; gap: 4px; }
+  .record-val { font-weight: 500; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+  .record-lbl { color: var(--color-text-tertiary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .record-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-border-secondary); }
+  .record-dot.win { background: #639922; }
+  .record-dot.tie { background: #BA7517; }
+  .record-dot.loss { background: #E24B4A; }
+  .record-dots { display: flex; gap: 3px; }
+  .btn-record-reset { font-size: 10px; color: var(--color-text-tertiary); background: transparent; border: none; cursor: pointer; text-decoration: underline; }
+
+  /* ==== BUILD PANELS (draft, practice, ready) ==== */
+  .build-shell { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); padding: 1.5rem 1.25rem; margin-bottom: 1rem; position: relative; overflow: hidden; }
+  .build-shell::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: #0C447C; }
+  .build-progress { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--color-text-tertiary); margin-bottom: 8px; font-weight: 500; }
+  .build-title { font-size: 22px; font-weight: 500; margin-bottom: 4px; letter-spacing: -0.01em; }
+  .build-sub { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1.25rem; line-height: 1.5; }
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 1rem; }
+  .option-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px 12px 10px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, transform 0.05s; position: relative; display: flex; flex-direction: column; gap: 8px; }
+  .option-card:hover { border-color: var(--color-border-secondary); }
+  .option-card:active { transform: scale(0.99); }
+  .option-card.selected { border-color: #0C447C; box-shadow: 0 0 0 2px rgba(12, 68, 124, 0.15); }
+  .option-card.selected::after { content: '✓'; position: absolute; top: 8px; right: 8px; font-size: 12px; color: #0C447C; font-weight: 600; }
+  .option-card-tag { font-size: 10px; padding: 2px 8px; border-radius: var(--border-radius-md); font-weight: 500; letter-spacing: 0.04em; align-self: flex-start; text-transform: uppercase; }
+  .tag-pos-qb { background: #E6F1FB; color: #0C447C; }
+  .tag-pos-rb { background: #EAF3DE; color: #27500A; }
+  .tag-pos-wr { background: #EEEDFE; color: #3C3489; }
+  .tag-pos-te { background: #FAEEDA; color: #633806; }
+  .tag-pos-ol { background: #F0ECE1; color: #5A4A1E; }
+  .tag-card { background: #F0ECE1; color: #5A4A1E; }
+  .option-card-name { font-size: 14px; font-weight: 500; letter-spacing: -0.01em; }
+  .option-card-desc { font-size: 12px; color: var(--color-text-secondary); line-height: 1.45; }
+  .stat-list { display: flex; flex-direction: column; gap: 4px; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 12px; }
+  .stat-key { color: var(--color-text-tertiary); }
+  .stat-val { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .stat-val.zero { color: var(--color-text-tertiary); font-weight: 400; }
+
+  .confirm-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .btn-back { padding: 10px 16px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); color: var(--color-text-secondary); font-size: 13px; cursor: pointer; font-weight: 500; }
+  .btn-back:hover { background: var(--color-background-tertiary); }
+  .btn-confirm { flex: 1; padding: 12px 20px; border-radius: var(--border-radius-md); border: 0.5px solid #378ADD; background: #0C447C; color: white; font-size: 14px; cursor: pointer; font-weight: 500; text-align: center; }
+  .btn-confirm:hover:not(:disabled) { background: #185FA5; }
+  .btn-confirm:disabled { background: var(--color-background-primary); color: var(--color-text-tertiary); border-color: var(--color-border-tertiary); cursor: default; }
+
+  /* ==== READY / ROSTER SUMMARY ==== */
+  .roster-block { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 12px; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 5px; }
+  .player-row { display: grid; grid-template-columns: 42px 120px 1fr; align-items: center; gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .player-row:last-child { border-bottom: none; }
+  .pos-tag { font-size: 10px; padding: 2px 6px; border-radius: var(--border-radius-md); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; text-align: center; }
+  .player-row-name { font-weight: 500; }
+  .player-row-name.rookie { color: var(--color-text-tertiary); font-weight: 400; font-style: italic; }
+  .stat-chips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+  .stat-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; padding: 1px 6px; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: 10px; }
+  .stat-chip-key { color: var(--color-text-tertiary); }
+  .stat-chip-val { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .stat-chip.zero .stat-chip-val { color: var(--color-text-tertiary); font-weight: 400; }
+  .player-row.benched { opacity: 0.45; }
+  .player-row.benched .pos-tag { opacity: 0.7; }
+
+  .mods-block { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 12px; margin-bottom: 1rem; }
+  .mods-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-text-tertiary); margin-bottom: 8px; font-weight: 500; }
+  .mod-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+  .mod-item { display: flex; justify-content: space-between; font-size: 13px; }
+  .mod-item span { color: var(--color-text-secondary); }
+  .mod-item strong { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
+
+  /* ==== SCOREBOARD / GAME ==== */
+  .scoreboard { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); padding: 1rem 1.25rem; margin-bottom: 1rem; position: relative; }
+  .scoreboard::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: #0C447C; border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0; }
+  .sb-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .clock { font-size: 32px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1; }
+  .clock.urgent { color: #A32D2D; animation: urgentPulse 1s ease-in-out infinite; }
+  @keyframes urgentPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+  .clock-label { font-size: 10px; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.1em; }
+  .score-box { text-align: right; }
+  .score-line { display: flex; align-items: baseline; gap: 10px; justify-content: flex-end; }
+  .score-team { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-text-tertiary); font-weight: 500; }
+  .score-num { font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; min-width: 24px; text-align: right; }
+  .score-you .score-num { color: #0C447C; }
+  .score-them .score-num { color: #791F1F; }
+  .score-diff { font-size: 11px; color: var(--color-text-tertiary); margin-top: 4px; font-style: italic; }
+  .down-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+  .down-bar-left { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .badge { font-size: 12px; padding: 4px 10px; border-radius: var(--border-radius-md); font-weight: 500; }
+  .badge-down { background: #E6F1FB; color: #0C447C; }
+  .badge-field { background: #FAEEDA; color: #633806; }
+  .badge-to { background: #EEEDFE; color: #3C3489; }
+  .badge-sit { background: #F0ECE1; color: #5A4A1E; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .btn-restart-small { font-size: 11px; padding: 4px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; font-weight: 500; font-family: inherit; }
+  .btn-restart-small:hover { background: var(--color-background-secondary); }
+  .down-bar-actions { display: flex; gap: 6px; }
+
+  .field-viz { height: 12px; background: #EAF3DE; border: 0.5px solid #C0DD97; border-radius: var(--border-radius-md); position: relative; margin-bottom: 1rem; overflow: hidden; }
+  .field-viz::before, .field-viz::after { content: ''; position: absolute; top: 0; bottom: 0; width: 12px; }
+  .field-viz::before { left: 0; background: #C0DD97; }
+  .field-viz::after { right: 0; background: #F7C1C1; }
+  .field-midline { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(0,0,0,0.15); }
+  .field-marker { position: absolute; top: -2px; bottom: -2px; width: 4px; background: #0C447C; border-radius: 2px; transition: left 0.4s ease; box-shadow: 0 0 0 2px rgba(12, 68, 124, 0.2); }
+
+  .play-log { font-size: 13px; color: var(--color-text-secondary); min-height: 60px; line-height: 1.6; margin-bottom: 1rem; padding: 0.75rem 1rem; background: var(--color-background-primary); border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); }
+  .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-text-tertiary); margin-bottom: 8px; font-weight: 500; }
+
+  /* Formation strip — persistent pre-snap personnel signal */
+  .formation-strip { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 8px 10px; margin-bottom: 8px; }
+  .formation-strip-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .formation-strip-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-text-tertiary); font-weight: 500; }
+  .formation-strip-sub { font-size: 11px; color: var(--color-text-tertiary); font-variant-numeric: tabular-nums; }
+  .formation-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .form-btn { padding: 6px 4px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-secondary); color: var(--color-text-secondary); font-size: 12px; cursor: pointer; text-align: center; font-weight: 500; font-family: inherit; }
+  .form-btn:hover { border-color: var(--color-border-secondary); background: var(--color-background-primary); }
+  .form-btn .form-btn-code { font-size: 10px; color: var(--color-text-tertiary); font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .form-btn.active { background: #E6F1FB; border-color: #0C447C; color: #0C447C; }
+  .form-btn.active .form-btn-code { color: #0C447C; }
+
+  /* Six-play grid: 2 columns (run / pass) × 3 rows */
+  .play-headers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+  .play-headers .section-label { margin-bottom: 0; }
+  .play-grid-6 { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row; gap: 8px; margin-bottom: 8px; }
+  .play-btn { padding: 12px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-size: 13px; cursor: pointer; text-align: left; transition: background 0.1s, border-color 0.1s; min-height: 58px; }
+  .play-btn:hover { background: var(--color-background-secondary); border-color: var(--color-border-primary); }
+  .play-btn:active { transform: scale(0.98); }
+  .play-btn:disabled { opacity: 0.35; cursor: default; }
+  .play-btn .play-name { font-weight: 500; font-size: 13px; }
+  .play-btn .play-desc { font-size: 11px; color: var(--color-text-tertiary); margin-top: 2px; }
+
+  .kick-btn-row { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 8px; }
+  .kick-btn { padding: 12px 14px; border-radius: var(--border-radius-md); border: 0.5px solid #D85A30; background: var(--color-background-primary); color: #993C1D; font-size: 13px; cursor: pointer; text-align: left; font-weight: 500; }
+  .kick-btn:hover { background: #FAECE7; }
+  .kick-btn:disabled { opacity: 0.35; cursor: default; border-color: var(--color-border-tertiary); color: var(--color-text-tertiary); }
+  .kick-btn .kick-desc { font-size: 11px; font-weight: 400; color: var(--color-text-tertiary); margin-top: 2px; }
+
+  .fourth-down-badge { display: inline-block; font-size: 10px; padding: 3px 10px; border-radius: var(--border-radius-md); background: #FCEBEB; color: #791F1F; font-weight: 500; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .timeout-row { display: flex; gap: 8px; margin-bottom: 1rem; }
+  .timeout-btn { flex: 1; padding: 8px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); color: var(--color-text-secondary); font-size: 12px; cursor: pointer; }
+  .timeout-btn:disabled { opacity: 0.35; cursor: default; }
+
+  .result-splash { font-size: 15px; font-weight: 500; text-align: center; padding: 0.7rem; border-radius: var(--border-radius-md); margin-bottom: 0.75rem; }
+  .result-good { background: #EAF3DE; color: #27500A; }
+  .result-bad { background: #FCEBEB; color: #791F1F; }
+  .result-ok { background: #FAEEDA; color: #633806; }
+  .result-neutral { background: #E6F1FB; color: #0C447C; }
+  .result-big { background: #EEEDFE; color: #3C3489; }
+
+  /* Fourth-down decision grid still uses 1fr 1fr */
+  .play-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+
+  .gameover-panel { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 2rem 1.5rem; text-align: center; margin-bottom: 1rem; position: relative; overflow: hidden; }
+  .gameover-panel.win::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: #639922; }
+  .gameover-panel.loss::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: #E24B4A; }
+  .gameover-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--color-text-tertiary); margin-bottom: 8px; font-weight: 500; }
+  .gameover-headline { font-size: 26px; font-weight: 500; margin-bottom: 10px; letter-spacing: -0.01em; }
+  .gameover-headline.win { color: #27500A; }
+  .gameover-headline.loss { color: #791F1F; }
+  .gameover-final { font-size: 14px; margin-bottom: 6px; font-weight: 500; }
+  .gameover-sub { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1.25rem; line-height: 1.5; }
+  .gameover-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .btn-reset { padding: 10px 20px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); font-size: 13px; cursor: pointer; font-weight: 500; color: var(--color-text-primary); }
+  .btn-reset.primary { background: #0C447C; color: white; border-color: #378ADD; }
+  .btn-reset.primary:hover { background: #185FA5; }
+
+  .build-banner { display: flex; justify-content: space-between; align-items: center; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 8px 12px; font-size: 12px; margin-bottom: 8px; color: var(--color-text-secondary); }
+  .build-banner-label { color: var(--color-text-tertiary); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .build-banner strong { font-weight: 500; color: var(--color-text-primary); }
+
+  @media (max-width: 520px) {
+    .card-grid { grid-template-columns: 1fr; }
+    .player-row { grid-template-columns: 38px 1fr; }
+    .stat-chips { grid-column: 1 / -1; justify-content: flex-start; margin-top: 4px; }
+    .mod-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+<div class="sim">
+<div id="record-strip-wrap"></div>
+<div id="app"></div>
+</div>
+</div>
+
+<script>
+// ============================================================================
+// TWO-MINUTE DRILL · v0.4
+// Play architecture: 6 plays (3 run, 3 pass) authored from April 21 2026 notes.
+// Draft (1/3 player) → Practice (1/3 card) → Ready → Game.
+// Modifier math: success stats flat-add, explosive stats rate-multiply buckets.
+// ============================================================================
+
+// ============================================================================
+// 1. PLAYS
+// ============================================================================
+
+// Per-bucket per-yard distributions shared across plays of a given type.
+// Big play (run 25-99) and explosive (pass 25-99) are flat uniform.
+const RUN_BUCKET_DISTS = {
+  short:     [[1,0.25],[2,0.40],[3,0.35]],
+  medium:    [[4,0.30],[5,0.22],[6,0.18],[7,0.13],[8,0.10],[9,0.07]],
+  explosive: [[10,0.15],[11,0.13],[12,0.11],[13,0.10],[14,0.09],[15,0.08],[16,0.07],[17,0.06],[18,0.05],[19,0.05],[20,0.04],[21,0.03],[22,0.02],[23,0.01],[24,0.01]],
+  big_play:  null,
+};
+
+const PASS_BUCKET_DISTS = {
+  short:     [[-5,0.005],[-4,0.01],[-3,0.015],[-2,0.02],[-1,0.03],[0,0.05],[1,0.08],[2,0.12],[3,0.18],[4,0.23],[5,0.26]],
+  medium:    [[6,0.22],[7,0.20],[8,0.17],[9,0.14],[10,0.11],[11,0.08],[12,0.05],[13,0.03]],
+  long:      [[14,0.20],[15,0.16],[16,0.13],[17,0.11],[18,0.09],[19,0.08],[20,0.07],[21,0.06],[22,0.04],[23,0.03],[24,0.03]],
+  explosive: null,
+};
+
+const PLAYS = {
+  rb_dive: {
+    id: 'rb_dive', name: 'RB Dive', type: 'run',
+    desc: 'Short yardage · pound the rock',
+    successRate: 0.65,
+    shortYardageBonus: 0.10, // 3rd & 1 / 4th & 1: +10 → 75%
+    buckets: { short: 0.82, medium: 0.14, explosive: 0.03, big_play: 0.01 },
+    failDist: [[-4,0.03],[-3,0.04],[-2,0.06],[-1,0.102],[0,0.389],[1,0.379]],
+    thresholdDrop: false,
+  },
+  bread_butter: {
+    id: 'bread_butter', name: 'Bread and Butter', type: 'run',
+    desc: 'Balanced run · reliable mid gains',
+    successRate: 0.40,
+    buckets: { short: 0.00, medium: 0.78, explosive: 0.19, big_play: 0.03 },
+    failDist: [[-10,0.005],[-9,0.005],[-8,0.005],[-7,0.01],[-6,0.01],[-5,0.02],[-4,0.02],[-3,0.03],[-2,0.05],[-1,0.08],[0,0.43],[1,0.14],[2,0.10],[3,0.09]],
+    thresholdDrop: true,
+  },
+  home_run: {
+    id: 'home_run', name: 'Home Run Hitter', type: 'run',
+    desc: 'High variance · boom or bust',
+    successRate: 0.30,
+    buckets: { short: 0.00, medium: 0.30, explosive: 0.46, big_play: 0.24 },
+    failDist: [[-10,0.03],[-9,0.03],[-8,0.03],[-7,0.04],[-6,0.05],[-5,0.05],[-4,0.06],[-3,0.07],[-2,0.08],[-1,0.09],[0,0.25],[1,0.10],[2,0.07],[3,0.05]],
+    thresholdDrop: true,
+  },
+  quick_easy: {
+    id: 'quick_easy', name: 'Quick and Easy', type: 'pass',
+    desc: 'Short pass · chain-moving throws',
+    successRate: 0.70,
+    decay: 'quick',
+    buckets: { short: 0.70, medium: 0.15, long: 0.10, explosive: 0.05 },
+    failTree: { incompletion: 0.8813, sack: 0.1177 },
+  },
+  pitch_catch: {
+    id: 'pitch_catch', name: 'Pitch and Catch', type: 'pass',
+    desc: 'Medium pass · balanced attack',
+    successRate: 0.60,
+    decay: 'pitch',
+    pitchInside10: true,
+    buckets: { short: 0.29, medium: 0.39, long: 0.26, explosive: 0.06 },
+    failTree: { incompletion: 0.8418, sack: 0.1582 },
+  },
+  air_it_out: {
+    id: 'air_it_out', name: 'Air It Out', type: 'pass',
+    desc: 'Deep shot · chase the explosive',
+    successRate: 0.35,
+    decay: 'air',
+    buckets: { short: 0.05, medium: 0.15, long: 0.45, explosive: 0.35 },
+    failTree: { incompletion: 0.8490, sack: 0.1500 },
+  },
+};
+
+const PLAY_ORDER = ['rb_dive', 'quick_easy', 'bread_butter', 'pitch_catch', 'home_run', 'air_it_out'];
+
+// Flat sack yardage
+const SACK_YARDS = -7;
+
+// ---- Formations (Apr 21 §5, mechanics per Apr 20 §2.2) ----
+// Personnel decision: which WRs/TEs are on the field, which gates modifier contributions.
+// Plays stay constant across all formations (Apr 20). Sticky, switched actively.
+// Spread declares 4 WRs on paper but the roster only carries 3; we activate all 3.
+const FORMATIONS = [
+  { id: 'big',      name: 'Big',      code: '13', composition: '1 RB · 3 TE · 1 WR', signal: 'Heavy run', activeWR: 1, activeTE: 3 },
+  { id: 'balanced', name: 'Balanced', code: '12', composition: '1 RB · 2 TE · 2 WR', signal: 'Ambiguous', activeWR: 2, activeTE: 2 },
+  { id: 'slim',     name: 'Slim',     code: '11', composition: '1 RB · 1 TE · 3 WR', signal: 'Pass lean', activeWR: 3, activeTE: 1 },
+  { id: 'spread',   name: 'Spread',   code: '10', composition: '1 RB · 0 TE · 4 WR', signal: 'Pure pass', activeWR: 4, activeTE: 0 },
+];
+const DEFAULT_FORMATION = 'balanced';
+
+function getFormation(id) { return FORMATIONS.find(f => f.id === id) || FORMATIONS[1]; }
+
+// ============================================================================
+// 2. PLAYERS & PRACTICE
+// ============================================================================
+
+const STAT_LABELS = {
+  QB: { acc: 'Accuracy', arm: 'Arm', spd: 'Speed' },
+  RB: { spd: 'Speed', pwr: 'Power', skl: 'Skill' },
+  WR: { spd: 'Speed', hnd: 'Hands', rte: 'Route' },
+  TE: { rte: 'Route', str: 'Strength' },
+  OL: { str: 'Strength', tch: 'Technique' },
+};
+
+// Nine players, drafted 1-from-3.
+const PLAYER_POOL = [
+  { id: 'burt_furve',    pos: 'QB', name: 'Burt Furve',    stats: { acc: 1, arm: 5, spd: 2 } },
+  { id: 'crude_lees',    pos: 'QB', name: 'Crude Lees',    stats: { acc: 6, arm: 2, spd: 0 } },
+  { id: 'murrick_hunry', pos: 'RB', name: 'Murrick Hunry', stats: { spd: 3, pwr: 4, skl: 1 } },
+  { id: 'ej_newly',      pos: 'RB', name: 'EJ Newly',      stats: { spd: 6, pwr: 0, skl: 2 } },
+  { id: 'candy_toss',    pos: 'WR', name: 'Candy Toss',    stats: { spd: 5, hnd: 2, rte: 1 } },
+  { id: 'very_nice',     pos: 'WR', name: 'Very Nice',     stats: { spd: 1, hnd: 3, rte: 4 } },
+  { id: 'big_boi',       pos: 'TE', name: 'Big Boi',       stats: { rte: 2, str: 6 } },
+  { id: 'slow_llamas',   pos: 'OL', name: 'Slow Llamas',   stats: { str: 4, tch: 4 } },
+  { id: 'david_bakbak',  pos: 'OL', name: 'David Bakbak',  stats: { str: 1, tch: 7 } },
+];
+
+// Eight practice cards, picked 1-from-3.
+const PRACTICE_POOL = [
+  { id: 'qb_practice',  name: 'QB Practice',      desc: '+1 Accuracy, Arm, and Speed to your QB',
+    apply: r => { const p = r.QB[0]; p.stats.acc = (p.stats.acc||0)+1; p.stats.arm = (p.stats.arm||0)+1; p.stats.spd = (p.stats.spd||0)+1; } },
+  { id: 'rb_practice',  name: 'RB Practice',      desc: '+1 Speed, Power, and Skill to your RB',
+    apply: r => { const p = r.RB[0]; p.stats.spd = (p.stats.spd||0)+1; p.stats.pwr = (p.stats.pwr||0)+1; p.stats.skl = (p.stats.skl||0)+1; } },
+  { id: 'wr_spd_hnd',   name: 'WR Speed + Hands', desc: '+1 Speed and +1 Hands to all 4 WRs',
+    apply: r => { r.WR.forEach(p => { p.stats.spd = (p.stats.spd||0)+1; p.stats.hnd = (p.stats.hnd||0)+1; }); } },
+  { id: 'wr_spd_rte',   name: 'WR Speed + Route', desc: '+1 Speed and +1 Route Running to all 4 WRs',
+    apply: r => { r.WR.forEach(p => { p.stats.spd = (p.stats.spd||0)+1; p.stats.rte = (p.stats.rte||0)+1; }); } },
+  { id: 'wr_hnd_rte',   name: 'WR Hands + Route', desc: '+1 Hands and +1 Route Running to all 4 WRs',
+    apply: r => { r.WR.forEach(p => { p.stats.hnd = (p.stats.hnd||0)+1; p.stats.rte = (p.stats.rte||0)+1; }); } },
+  { id: 'te_practice',  name: 'TE Practice',      desc: '+1 Route Running and +1 Strength to all 3 TEs',
+    apply: r => { r.TE.forEach(p => { p.stats.rte = (p.stats.rte||0)+1; p.stats.str = (p.stats.str||0)+1; }); } },
+  { id: 'ol_technique', name: 'OL Technique',     desc: '+1 Technique to all 5 OLs',
+    apply: r => { r.OL.forEach(p => { p.stats.tch = (p.stats.tch||0)+1; }); } },
+  { id: 'ol_strength',  name: 'OL Strength',      desc: '+1 Strength to all 5 OLs',
+    apply: r => { r.OL.forEach(p => { p.stats.str = (p.stats.str||0)+1; }); } },
+];
+
+function blankPlayer(pos, slot) {
+  // Dunce baseline: every starting stat begins at 1 so formations change team totals
+  // even before any draft or practice has landed.
+  const statsByPos = {
+    QB: { acc: 1, arm: 1, spd: 1 },
+    RB: { spd: 1, pwr: 1, skl: 1 },
+    WR: { spd: 1, hnd: 1, rte: 1 },
+    TE: { rte: 1, str: 1 },
+    OL: { str: 1, tch: 1 },
+  };
+  return { id: `dunce_${pos}_${slot}`, pos, name: `Dunce ${pos}${slot>0?` #${slot+1}`:''}`, stats: { ...statsByPos[pos] } };
+}
+
+function blankRoster() {
+  return {
+    QB: [blankPlayer('QB', 0)],
+    RB: [blankPlayer('RB', 0)],
+    WR: [blankPlayer('WR', 0), blankPlayer('WR', 1), blankPlayer('WR', 2), blankPlayer('WR', 3)],
+    TE: [blankPlayer('TE', 0), blankPlayer('TE', 1), blankPlayer('TE', 2)],
+    OL: [blankPlayer('OL', 0), blankPlayer('OL', 1), blankPlayer('OL', 2), blankPlayer('OL', 3), blankPlayer('OL', 4)],
+  };
+}
+
+function applyDraft(roster, player) {
+  roster[player.pos][0] = { ...player, stats: { ...player.stats } };
+}
+
+function applyPractice(roster, card) {
+  card.apply(roster);
+}
+
+// ============================================================================
+// 3. MODIFIER MATH
+// ============================================================================
+
+// Only players on the field contribute. QB/RB/OL are always active (13 personnel);
+// WR and TE counts depend on formation. Starters (slot 0) come on first.
+function computeModifiers(roster, formationId) {
+  const formation = getFormation(formationId || DEFAULT_FORMATION);
+  let passSuccessFlat = 0, passExplosiveRate = 0;
+  let runSuccessFlat = 0, runExplosiveRate = 0;
+  let scrambleChance = 0;
+
+  const qb = roster.QB[0];
+  passSuccessFlat   += (qb.stats.acc || 0) * 0.01;
+  passExplosiveRate += (qb.stats.arm || 0) * 0.05;
+  scrambleChance    += (qb.stats.spd || 0) * 0.05;
+
+  const rb = roster.RB[0];
+  runExplosiveRate  += (rb.stats.spd || 0) * 0.05;
+  runSuccessFlat    += (rb.stats.pwr || 0) * 0.01;
+  runSuccessFlat    += (rb.stats.skl || 0) * 0.005;  // both
+  runExplosiveRate  += (rb.stats.skl || 0) * 0.025;  // both
+
+  const activeWR = roster.WR.slice(0, formation.activeWR);
+  for (const wr of activeWR) {
+    passExplosiveRate += (wr.stats.spd || 0) * 0.05;
+    passSuccessFlat   += (wr.stats.hnd || 0) * 0.01;
+    passSuccessFlat   += (wr.stats.rte || 0) * 0.005; // both
+    passExplosiveRate += (wr.stats.rte || 0) * 0.025; // both
+  }
+
+  const activeTE = roster.TE.slice(0, formation.activeTE);
+  for (const te of activeTE) {
+    passSuccessFlat   += (te.stats.rte || 0) * 0.005; // both
+    passExplosiveRate += (te.stats.rte || 0) * 0.025; // both
+    runSuccessFlat    += (te.stats.str || 0) * 0.01;
+  }
+
+  for (const ol of roster.OL) {
+    passSuccessFlat += (ol.stats.tch || 0) * 0.01;
+    runSuccessFlat  += (ol.stats.str || 0) * 0.01;
+  }
+
+  return { passSuccessFlat, passExplosiveRate, runSuccessFlat, runExplosiveRate, scrambleChance };
+}
+
+function applyExplosiveModifier(buckets, rate) {
+  // Explosive bucket gets the full (1 + rate) multiplier; big_play (runs only)
+  // gets (1 + rate/2). Mass pulled proportionally from the remaining buckets.
+  // Passes have no big_play, so this collapses to the single-bucket behavior.
+  if (rate === 0) return { ...buckets };
+  const keys = Object.keys(buckets);
+  const origExp = buckets.explosive || 0;
+  const origBig = buckets.big_play || 0;
+  const hasExp = keys.includes('explosive') && origExp > 0;
+  const hasBig = keys.includes('big_play') && origBig > 0;
+  if (!hasExp && !hasBig) return { ...buckets };
+
+  const newExp = hasExp ? Math.max(0, Math.min(1, origExp * (1 + rate)))       : origExp;
+  const newBig = hasBig ? Math.max(0, Math.min(1, origBig * (1 + rate / 2)))   : origBig;
+  const totalDelta = (newExp - origExp) + (newBig - origBig);
+  const otherSum = 1 - origExp - origBig;
+
+  const out = {};
+  for (const k of keys) {
+    if (k === 'explosive')     out[k] = newExp;
+    else if (k === 'big_play') out[k] = newBig;
+    else if (otherSum > 0)     out[k] = buckets[k] * (1 - totalDelta / otherSum);
+    else                       out[k] = buckets[k];
+  }
+  return out;
+}
+
+// ============================================================================
+// 4. BUCKET MECHANICS
+// ============================================================================
+
+// Red zone bucket compression: ramp from yard 25 (none) to yard 15 (full).
+// At full: half of top two buckets moves down (30% to short, 70% to medium).
+// Runs:   upperKey='explosive' (10-24), topKey='big_play' (25-99)
+// Passes: upperKey='long' (14-24), topKey='explosive' (25-99)
+function rzBucketShift(buckets, type, distToEZ) {
+  if (distToEZ > 25) return { ...buckets };
+  const compress = Math.max(0, Math.min(1, (25 - distToEZ) / 10));
+  if (compress === 0) return { ...buckets };
+
+  const [upperKey, topKey] = type === 'run' ? ['explosive', 'big_play'] : ['long', 'explosive'];
+  const out = { ...buckets };
+  const shiftFrac = 0.5 * compress;
+  const upperShift = out[upperKey] * shiftFrac;
+  const topShift   = out[topKey]   * shiftFrac;
+  const total = upperShift + topShift;
+  out[upperKey] -= upperShift;
+  out[topKey]   -= topShift;
+  out.short  += 0.30 * total;
+  out.medium += 0.70 * total;
+  return out;
+}
+
+// Pitch & Catch inside-10: long/medium mass shifts to short, ramping 10→1.
+// At full shift: 60% of long → short, 40% of medium → short.
+function pitchInside10Shift(buckets, distToEZ) {
+  if (distToEZ > 10) return { ...buckets };
+  const shift = Math.max(0, Math.min(1, (10 - distToEZ) / 9));
+  if (shift === 0) return { ...buckets };
+  const out = { ...buckets };
+  const longShift = out.long   * 0.60 * shift;
+  const medShift  = out.medium * 0.40 * shift;
+  out.long   -= longShift;
+  out.medium -= medShift;
+  out.short  += longShift + medShift;
+  return out;
+}
+
+// Pass success rate decay inside 10.
+function applyPassDecay(play, distToEZ) {
+  if (!play.decay || distToEZ > 10) return play.successRate;
+  const d = Math.max(1, Math.min(10, distToEZ));
+  if (play.decay === 'quick') return play.successRate - (10 - d) * 0.01667;       // 70 → 55
+  if (play.decay === 'pitch') return play.successRate * (1 - 0.15 * (10 - d) / 9); // mult -15% at yard 1
+  if (play.decay === 'air')   return play.successRate - (10 - d) * 0.015;          // 45 → 31.5
+  return play.successRate;
+}
+
+// ============================================================================
+// 5. SAMPLING HELPERS
+// ============================================================================
+
+function sampleDist(dist) {
+  if (!dist || dist.length === 0) return 0;
+  const total = dist.reduce((s, [,w]) => s + w, 0);
+  let r = Math.random() * total;
+  for (const [y, w] of dist) { r -= w; if (r <= 0) return y; }
+  return dist[dist.length - 1][0];
+}
+
+function sampleCategorical(obj) {
+  const entries = Object.entries(obj);
+  const total = entries.reduce((s, [,w]) => s + w, 0);
+  let r = Math.random() * total;
+  for (const [k, w] of entries) { r -= w; if (r <= 0) return k; }
+  return entries[entries.length - 1][0];
+}
+
+function pickBucket(buckets) { return sampleCategorical(buckets); }
+
+function sampleBucket(type, bucketKey) {
+  // Flat uniform 25-99 for run big_play and pass explosive.
+  if ((type === 'run' && bucketKey === 'big_play') || (type === 'pass' && bucketKey === 'explosive')) {
+    return 25 + Math.floor(Math.random() * 75);
+  }
+  const dist = type === 'run' ? RUN_BUCKET_DISTS[bucketKey] : PASS_BUCKET_DISTS[bucketKey];
+  return sampleDist(dist);
+}
+
+// ============================================================================
+// 6. PLAY RESOLVER
+// ============================================================================
+
+function resolvePlay(play, G, mods) {
+  const yardline = G.yardline;
+  const distToEZ = 100 - yardline;
+  const distance = G.distance;
+
+  // --- Effective success rate ---
+  let rate = play.successRate;
+  if (play.type === 'pass') rate = applyPassDecay(play, distToEZ);
+  if (play.shortYardageBonus && (G.down === 3 || G.down === 4) && distance === 1) {
+    rate += play.shortYardageBonus;
+  }
+  const flat = play.type === 'pass' ? mods.passSuccessFlat : mods.runSuccessFlat;
+  rate = Math.max(0.02, Math.min(0.98, rate + flat));
+
+  // --- Effective bucket weights ---
+  let buckets = { ...play.buckets };
+  buckets = rzBucketShift(buckets, play.type, distToEZ);
+  if (play.pitchInside10) buckets = pitchInside10Shift(buckets, distToEZ);
+  const expRate = play.type === 'pass' ? mods.passExplosiveRate : mods.runExplosiveRate;
+  buckets = applyExplosiveModifier(buckets, expRate);
+
+  // --- Primary roll ---
+  let isSuccess = Math.random() < rate;
+
+  // --- Pass resolution ---
+  if (play.type === 'pass') {
+    if (isSuccess) {
+      const bucketKey = pickBucket(buckets);
+      let yards = sampleBucket('pass', bucketKey);
+      const isTD = (yardline + yards) >= 100;
+      if (isTD) yards = 100 - yardline;
+      return {
+        type: 'pass', playId: play.id, primary: 'success',
+        outcome: isTD ? 'touchdown' : 'completion',
+        yards, bucket: bucketKey, turnover: false,
+      };
+    }
+    // Scramble rescue check (QB speed)
+    if (mods.scrambleChance > 0 && Math.random() < mods.scrambleChance) {
+      let yards = sampleBucket('run', 'medium'); // B&B medium bucket
+      const isTD = (yardline + yards) >= 100;
+      if (isTD) yards = 100 - yardline;
+      return {
+        type: 'pass', playId: play.id, primary: 'scramble',
+        outcome: isTD ? 'touchdown' : 'scramble',
+        yards, bucket: 'medium', turnover: false,
+      };
+    }
+    // Normal fail: incompletion or sack (no baseline turnovers)
+    const failType = sampleCategorical(play.failTree);
+    if (failType === 'incompletion') {
+      return { type: 'pass', playId: play.id, primary: 'fail', outcome: 'incompletion', yards: 0, turnover: false };
+    }
+    // sack — flat SACK_YARDS globally (Apr 21 spec). Safety can occur if pinned deep.
+    return { type: 'pass', playId: play.id, primary: 'fail', outcome: 'sack', yards: SACK_YARDS, turnover: false };
+  }
+
+  // --- Run resolution ---
+  let bucketKey = null;
+  let yards;
+  if (isSuccess) {
+    bucketKey = pickBucket(buckets);
+    yards = sampleBucket('run', bucketKey);
+  } else {
+    yards = sampleDist(play.failDist);
+    // Threshold drop for B&B / HRH: 2-3 yd fails at distance 6-9, 1-3 at distance 1-5.
+    if (play.thresholdDrop && distance >= 1 && distance <= 9) {
+      const threshold = distance >= 6 ? 2 : 1;
+      if (yards >= threshold && yards <= 3) {
+        isSuccess = true;
+        bucketKey = 'short';
+      }
+    }
+  }
+  const isTD = (yardline + yards) >= 100;
+  const finalYards = isTD ? 100 - yardline : yards;
+  return {
+    type: 'run', playId: play.id,
+    primary: isSuccess ? 'success' : 'fail',
+    outcome: isTD ? 'touchdown' : (isSuccess ? 'run_success' : 'run_fail'),
+    yards: finalYards, bucket: bucketKey, turnover: false,
+  };
+}
+
+// ============================================================================
+// 7. CLOCK / FG / OB / UTILITIES
+// ============================================================================
+
+function fgProb(yardline) {
+  const dist = 100 - yardline + 17;
+  if (dist < 30) return 0.98;
+  if (dist < 40) return 0.88;
+  if (dist < 50) return 0.74;
+  if (dist < 55) return 0.58;
+  if (dist < 60) return 0.42;
+  return 0.25;
+}
+
+function clockUsage(type, outcome, wentOB) {
+  const prePlay = 8 + Math.floor(Math.random() * 5);
+  let playTime;
+  if (type === 'run') playTime = 4 + Math.floor(Math.random() * 3);
+  else if (outcome === 'incompletion') playTime = 3;
+  else if (outcome === 'sack') playTime = 5;
+  else if (outcome === 'scramble') playTime = 6 + Math.floor(Math.random() * 3);
+  else playTime = 5 + Math.floor(Math.random() * 3);
+  let stopsClock = false;
+  if (outcome === 'incompletion' || outcome === 'touchdown') stopsClock = true;
+  if (wentOB) stopsClock = true;
+  return stopsClock ? { total: playTime, stops: true } : { total: playTime + prePlay, stops: false };
+}
+
+function outOfBoundsChance(type, clock) {
+  const base = type === 'pass' ? 0.18 : 0.10;
+  const urgency = Math.max(0, Math.min(1, (120 - clock) / 120));
+  return Math.min(0.5, base + base * urgency * 1.2);
+}
+
+function ord(n) { return ['','1st','2nd','3rd','4th'][n] || n + 'th'; }
+function fieldLabel(yl) { return yl >= 50 ? `Opp ${100-yl}` : `Own ${yl}`; }
+function fmtClock(s) {
+  if (s <= 0) return '0:00';
+  const m = Math.floor(s/60), sec = s%60;
+  return `${m}:${sec<10?'0':''}${sec}`;
+}
+function fmtPct(f, sign=true) {
+  const v = (f * 100);
+  const abs = Math.abs(v);
+  const fixed = abs < 10 ? v.toFixed(1) : v.toFixed(0);
+  if (sign && f >= 0) return `+${fixed}%`;
+  return `${fixed}%`;
+}
+function classifySitLabel(down, distance, yardline) {
+  const yl100 = 100 - yardline;
+  const zone = yl100 < 5 ? 'Inside 5' : yl100 <= 20 ? 'Red Zone' : 'Bw 20s';
+  let sit;
+  if (down === 1)                       sit = '1st & 10';
+  else if (down === 2 && distance <= 3) sit = '2nd & Short';
+  else if (down === 2 && distance <= 8) sit = '2nd & Medium';
+  else if (down === 2)                  sit = '2nd & Long';
+  else if (down === 3 && distance <= 3) sit = '3rd & Short';
+  else if (down === 3 && distance <= 8) sit = '3rd & Medium';
+  else if (down === 3)                  sit = '3rd & Long';
+  else if (down === 4 && distance <= 3) sit = '4th & Short';
+  else if (down === 4 && distance <= 8) sit = '4th & Medium';
+  else                                  sit = '4th & Long';
+  return { zone, sit };
+}
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function pickRandomN(arr, n) { return shuffle(arr).slice(0, n); }
+
+// ============================================================================
+// 8. STATE
+// ============================================================================
+
+let record = { wins: 0, ties: 0, losses: 0, history: [] };
+let G = null;
+let splashHTML = '';
+let logText = '';
+let build = null;
+
+function initialGameState() {
+  return {
+    you: 14, them: 17, clock: 120, timeouts: 3,
+    down: 1, distance: 10, yardline: 25,
+    phase: 'offense', gameOver: false, clockRunning: false,
+    fourthDownAttempt: false,
+    formation: DEFAULT_FORMATION,
+    showingRoster: false,
+  };
+}
+
+function newBuildState() {
+  return {
+    roster: blankRoster(),
+    phase: 'draft',
+    draftOptions: pickRandomN(PLAYER_POOL, 3),
+    selectedDraft: null,
+    draftedPlayer: null,
+    practiceOptions: null,
+    selectedPractice: null,
+    practicedCard: null,
+    mods: null,
+  };
+}
+
+// ============================================================================
+// 9. RENDER
+// ============================================================================
+
+function renderRecordStrip() {
+  const wrap = document.getElementById('record-strip-wrap');
+  const total = record.wins + record.ties + record.losses;
+  if (total === 0) { wrap.innerHTML = ''; return; }
+  const scoreRate = Math.round(((record.wins + record.ties) / total) * 100);
+  const dots = record.history.slice(-10).map(r => {
+    const cls = r === 'W' ? 'win' : r === 'T' ? 'tie' : 'loss';
+    return `<div class="record-dot ${cls}"></div>`;
+  }).join('');
+  wrap.innerHTML = `
+    <div class="record-strip">
+      <div class="record-left">
+        <div class="record-stat"><span class="record-val">${record.wins}</span><span class="record-lbl">W</span></div>
+        <div class="record-stat"><span class="record-val">${record.ties}</span><span class="record-lbl">T</span></div>
+        <div class="record-stat"><span class="record-val">${record.losses}</span><span class="record-lbl">L</span></div>
+        <div class="record-stat"><span class="record-val">${scoreRate}%</span><span class="record-lbl">score rate</span></div>
+        <div class="record-dots">${dots}</div>
+      </div>
+      <button class="btn-record-reset" onclick="resetRecord()">clear</button>
+    </div>`;
+}
+
+function renderMenu() {
+  document.getElementById('app').innerHTML = `
+    <div class="pregame">
+      <div class="pregame-eyebrow">Championship game · 4th quarter</div>
+      <div class="pregame-title">Two-Minute Drill</div>
+      <div class="pregame-sub">Draft a player, pick a practice, and take the field.<br>Two minutes, three timeouts, down by 3.</div>
+      <div class="pregame-matchup">
+        <div class="team-pill team-you">You · 14</div>
+        <div class="vs-divider">VS</div>
+        <div class="team-pill team-them">Opponent · 17</div>
+      </div>
+      <div class="pregame-situation">
+        <div class="situation-line"><span class="situation-key">Build</span><span class="situation-val">1 player + 1 practice</span></div>
+        <div class="situation-line"><span class="situation-key">Plays available</span><span class="situation-val">3 runs · 3 passes</span></div>
+        <div class="situation-line"><span class="situation-key">Starting position</span><span class="situation-val">Own 25</span></div>
+        <div class="situation-line"><span class="situation-key">You need</span><span class="situation-val">FG to tie · TD to win</span></div>
+      </div>
+      <div><button class="btn-start" onclick="startBuild()">Start build →</button></div>
+    </div>`;
+}
+
+function renderPlayerCard(p, idx, selected, clickable) {
+  const stats = Object.entries(p.stats).map(([k, v]) => {
+    const label = STAT_LABELS[p.pos][k] || k;
+    const zeroCls = v === 0 ? ' zero' : '';
+    return `<div class="stat-row"><span class="stat-key">${label}</span><span class="stat-val${zeroCls}">${v}</span></div>`;
+  }).join('');
+  const onclick = clickable ? `onclick="selectDraft(${idx})"` : '';
+  return `
+    <div class="option-card ${selected ? 'selected' : ''}" ${onclick}>
+      <div class="option-card-tag tag-pos-${p.pos.toLowerCase()}">${p.pos}</div>
+      <div class="option-card-name">${p.name}</div>
+      <div class="stat-list">${stats}</div>
+    </div>`;
+}
+
+function renderDraft() {
+  const opts = build.draftOptions;
+  const sel = build.selectedDraft;
+  const cards = opts.map((p, i) => renderPlayerCard(p, i, sel === i, true)).join('');
+  const confirmLabel = sel == null ? 'Select a player' : `Draft ${opts[sel].name} →`;
+
+  document.getElementById('app').innerHTML = `
+    <div class="build-shell">
+      <div class="build-progress">Step 1 of 2 · Draft</div>
+      <div class="build-title">Draft a player</div>
+      <div class="build-sub">Pick one. Their stats join your starting lineup at that position. The rest of your roster is rookie-zero across the board.</div>
+      <div class="card-grid">${cards}</div>
+      <div class="confirm-row">
+        <button class="btn-back" onclick="goToMenu()">Back</button>
+        <button class="btn-confirm" onclick="confirmDraft()" ${sel==null?'disabled':''}>${confirmLabel}</button>
+      </div>
+    </div>`;
+}
+
+function renderPractice() {
+  const opts = build.practiceOptions;
+  const sel = build.selectedPractice;
+  const cards = opts.map((c, i) => {
+    return `
+      <div class="option-card ${sel === i ? 'selected' : ''}" onclick="selectPractice(${i})">
+        <div class="option-card-tag tag-card">Practice</div>
+        <div class="option-card-name">${c.name}</div>
+        <div class="option-card-desc">${c.desc}</div>
+      </div>`;
+  }).join('');
+  const confirmLabel = sel == null ? 'Select a practice' : `Run ${opts[sel].name} →`;
+
+  document.getElementById('app').innerHTML = `
+    <div class="build-shell">
+      <div class="build-progress">Step 2 of 2 · Practice</div>
+      <div class="build-title">Pick a practice</div>
+      <div class="build-sub">Practice stacks on the whole position group. OL cards look boring — five linemen all get the bump.</div>
+      <div class="card-grid">${cards}</div>
+      <div class="confirm-row">
+        <button class="btn-back" onclick="backToDraft()">Back</button>
+        <button class="btn-confirm" onclick="confirmPractice()" ${sel==null?'disabled':''}>${confirmLabel}</button>
+      </div>
+    </div>`;
+}
+
+function renderReady() {
+  const positions = ['QB', 'RB', 'WR', 'TE', 'OL'];
+  const previewId = build.previewFormation || DEFAULT_FORMATION;
+  const previewFormation = getFormation(previewId);
+  const activeSet = new Set();
+  for (let i = 0; i < previewFormation.activeWR && i < build.roster.WR.length; i++) activeSet.add('WR_' + i);
+  for (let i = 0; i < previewFormation.activeTE && i < build.roster.TE.length; i++) activeSet.add('TE_' + i);
+  activeSet.add('QB_0'); activeSet.add('RB_0');
+  for (let i = 0; i < build.roster.OL.length; i++) activeSet.add('OL_' + i);
+
+  const rosterRows = positions.flatMap(pos =>
+    build.roster[pos].map((p, i) => {
+      const active = activeSet.has(pos + '_' + i);
+      const chips = Object.entries(p.stats).map(([k, v]) => {
+        const label = STAT_LABELS[pos][k] || k;
+        return `<span class="stat-chip"><span class="stat-chip-key">${label}</span><span class="stat-chip-val">${v}</span></span>`;
+      }).join('');
+      const isDunce = p.name.startsWith('Dunce');
+      const nameCls = isDunce ? 'player-row-name rookie' : 'player-row-name';
+      return `
+        <div class="player-row ${active ? '' : 'benched'}">
+          <span class="pos-tag tag-pos-${pos.toLowerCase()}">${pos}</span>
+          <span class="${nameCls}">${p.name}${active ? '' : ' · bench'}</span>
+          <span class="stat-chips">${chips}</span>
+        </div>`;
+    })
+  ).join('');
+
+  const formationToggles = FORMATIONS.map(f => `
+    <button class="form-btn ${f.id === previewId ? 'active' : ''}" onclick="previewFormation('${f.id}')">
+      <div>${f.name}</div>
+      <div class="form-btn-code">${f.code}</div>
+    </button>`).join('');
+
+  document.getElementById('app').innerHTML = `
+    <div class="build-shell">
+      <div class="build-progress">Team ready</div>
+      <div class="build-title">Pre-game roster</div>
+      <div class="build-sub">Drafted <strong>${build.draftedPlayer.name}</strong> (${build.draftedPlayer.pos}) · Practiced <strong>${build.practicedCard.name}</strong></div>
+      <div class="formation-strip">
+        <div class="formation-strip-head">
+          <span class="formation-strip-label">Starting personnel</span>
+          <span class="formation-strip-sub">${previewFormation.composition} · ${previewFormation.signal}</span>
+        </div>
+        <div class="formation-row">${formationToggles}</div>
+      </div>
+      <div class="roster-block">${rosterRows}</div>
+      <div class="confirm-row">
+        <button class="btn-back" onclick="newDraft()">Redraft</button>
+        <button class="btn-confirm" onclick="startGame()">Take the field in ${previewFormation.name} →</button>
+      </div>
+    </div>`;
+}
+
+function splash(msg, cls) {
+  splashHTML = `<div class="result-splash ${cls}">${msg}</div>`;
+  const el = document.getElementById('result-splash-slot');
+  if (el) el.innerHTML = splashHTML;
+}
+
+function setLog(msg) {
+  logText = msg;
+  const el = document.getElementById('play-log');
+  if (el) el.textContent = msg;
+}
+
+function renderGame() {
+  const fgDist = 100 - G.yardline + 17;
+  const fgPct = Math.round(fgProb(G.yardline) * 100);
+  const tiesWithFG = (G.you + 3) === G.them;
+  const winsWithFG = (G.you + 3) > G.them;
+  const fgOutcome = winsWithFG ? 'wins it' : tiesWithFG ? 'ties it' : 'still down';
+  const fgInRange = fgDist <= 60;
+  const diff = G.them - G.you;
+  const diffLabel = diff > 0 ? `down by ${diff} — need a score` : diff < 0 ? `up by ${-diff}` : 'tied';
+  const markerPct = Math.max(2, Math.min(98, G.yardline));
+
+  const { zone, sit } = classifySitLabel(G.down, G.distance, G.yardline);
+  const fourthLabel = G.fourthDownAttempt ? `<div class="fourth-down-badge">4th down — convert or lose the drive</div>` : '';
+
+  const playButtons = PLAY_ORDER.map(id => {
+    const p = PLAYS[id];
+    return `
+      <button class="play-btn" onclick="callPlay('${id}')">
+        <div class="play-name">${p.name}</div>
+        <div class="play-desc">${p.desc}</div>
+      </button>`;
+  }).join('');
+
+  const currentFormation = FORMATIONS.find(f => f.id === G.formation) || FORMATIONS[1];
+  const formationButtons = FORMATIONS.map(f => `
+    <button class="form-btn ${f.id === G.formation ? 'active' : ''}" onclick="setFormation('${f.id}')">
+      <div>${f.name}</div>
+      <div class="form-btn-code">${f.code}</div>
+    </button>`).join('');
+  const formationStrip = `
+    <div class="formation-strip">
+      <div class="formation-strip-head">
+        <span class="formation-strip-label">Personnel</span>
+        <span class="formation-strip-sub">${currentFormation.composition} · ${currentFormation.signal}</span>
+      </div>
+      <div class="formation-row">${formationButtons}</div>
+    </div>`;
+
+  let mainPanel = '';
+  if (G.showingRoster) {
+    mainPanel = buildRosterPanel();
+  } else if (G.phase === 'offense') {
+    mainPanel = `
+      ${fourthLabel}
+      ${formationStrip}
+      <div class="play-headers">
+        <div class="section-label">Run plays</div>
+        <div class="section-label">Pass plays</div>
+      </div>
+      <div class="play-grid-6">${playButtons}</div>
+      <div class="kick-btn-row">
+        <button class="kick-btn" onclick="kickFG()" ${fgInRange?'':'disabled'}>
+          <div>Kick field goal</div>
+          <div class="kick-desc">${fgInRange ? `${fgDist} yds — ~${fgPct}%, ${fgOutcome}` : `${fgDist} yds — out of range`}</div>
+        </button>
+      </div>
+      <div class="timeout-row">
+        <button class="timeout-btn" onclick="callTimeout()" ${G.timeouts<=0||!G.clockRunning?'disabled':''}>
+          Call timeout (${G.timeouts})
+        </button>
+        <button class="timeout-btn" onclick="spike()" ${G.clock<2||G.fourthDownAttempt?'disabled':''}>
+          Spike ball (2s, use a down)
+        </button>
+      </div>`;
+  } else if (G.phase === 'fourth_decision') {
+    mainPanel = `
+      <div class="section-label">4th down</div>
+      <div class="play-grid-2">
+        <button class="play-btn" onclick="fourth('go')">
+          <div class="play-name">Go for it</div>
+          <div class="play-desc">${G.distance} to convert</div>
+        </button>
+        <button class="play-btn" onclick="fourth('fg')" ${fgInRange?'':'disabled'}>
+          <div class="play-name">Field goal</div>
+          <div class="play-desc">${fgInRange ? `${fgDist} yds — ~${fgPct}%, ${fgOutcome}` : `${fgDist} yds — out of range`}</div>
+        </button>
+      </div>`;
+  }
+
+  document.getElementById('app').innerHTML = `
+    <div class="build-banner">
+      <span class="build-banner-label">Roster</span>
+      <span>QB <strong>${G.build.roster.QB[0].name}</strong> · RB <strong>${G.build.roster.RB[0].name}</strong> · ${G.build.practicedCard.name}</span>
+    </div>
+    <div class="scoreboard">
+      <div class="sb-top">
+        <div>
+          <div id="clock-display" class="clock ${G.clock<=30?'urgent':''}">${fmtClock(G.clock)}</div>
+          <div class="clock-label">4th quarter</div>
+        </div>
+        <div class="score-box">
+          <div class="score-line">
+            <div class="score-you"><div class="score-team">You</div></div>
+            <div class="score-you"><div class="score-num">${G.you}</div></div>
+          </div>
+          <div class="score-line">
+            <div class="score-them"><div class="score-team">Opp</div></div>
+            <div class="score-them"><div class="score-num">${G.them}</div></div>
+          </div>
+          <div class="score-diff">${diffLabel}</div>
+        </div>
+      </div>
+      <div class="field-viz">
+        <div class="field-midline"></div>
+        <div class="field-marker" style="left: ${markerPct}%"></div>
+      </div>
+      <div class="down-bar">
+        <div class="down-bar-left">
+          <span class="badge badge-down">${ord(G.down)} & ${G.distance}</span>
+          <span class="badge badge-field">${fieldLabel(G.yardline)}</span>
+          <span class="badge badge-to">${G.timeouts} TO</span>
+          <span class="badge badge-sit">${sit} · ${zone}</span>
+        </div>
+        <div class="down-bar-actions">
+          <button class="btn-restart-small" onclick="toggleRoster()">${G.showingRoster ? '← Game' : 'Roster'}</button>
+          <button class="btn-restart-small" onclick="resetDrive()">↺ Restart</button>
+        </div>
+      </div>
+    </div>
+    <div id="result-splash-slot">${splashHTML}</div>
+    <div class="play-log" id="play-log">${logText}</div>
+    <div>${mainPanel}</div>`;
+}
+
+function renderGameover(win, reason) {
+  const headlines = {
+    td: ['Touchdown wins it', 'Drove the length of the field with the clock running out.'],
+    fg_win: ['Field goal wins it!', 'Cool under pressure — split the uprights to steal the game.'],
+    fg_tie: ['Field goal ties it!', 'Clutch kick — headed to overtime.'],
+    fg_short: ['FG was good, but you needed the TD.', 'Short of the score you came for.'],
+    fg_miss: ['Field goal no good.', 'Everything came down to the kick, and it drifted wide.'],
+    turnover: ['Turnover ends the drive.', 'Every possession is precious in a two-minute drill.'],
+    turnover_on_downs: ['Turnover on downs.', 'Short of the sticks when it mattered.'],
+    clock: ['Clock hit zero.', "Couldn't get far enough fast enough."],
+    safety: ['Safety.', 'Pinned against your own end zone and paid for it.'],
+  };
+  const [title, sub] = headlines[reason] || ['Drive over.', ''];
+  const panelClass = win ? 'win' : 'loss';
+  const eyebrow = win ? 'Drive complete' : 'Drive over';
+
+  document.getElementById('app').innerHTML = `
+    <div class="gameover-panel ${panelClass}">
+      <div class="gameover-eyebrow">${eyebrow}</div>
+      <div class="gameover-headline ${win?'win':'loss'}">${title}</div>
+      <div class="gameover-final">Final · You ${G.you} — Opp ${G.them}</div>
+      <div class="gameover-sub">${sub}</div>
+      <div class="gameover-actions">
+        <button class="btn-reset primary" onclick="runItBack()">Run it back</button>
+        <button class="btn-reset" onclick="newDraft()">New draft</button>
+        <button class="btn-reset" onclick="goToMenu()">Menu</button>
+      </div>
+    </div>`;
+}
+
+// ============================================================================
+// 10. FLOW
+// ============================================================================
+
+function goToMenu() { G = null; build = null; renderMenu(); renderRecordStrip(); }
+function resetRecord() { record = { wins: 0, ties: 0, losses: 0, history: [] }; renderRecordStrip(); }
+function recordResult(r) {
+  if (r === 'W') record.wins++;
+  else if (r === 'T') record.ties++;
+  else record.losses++;
+  record.history.push(r);
+  if (record.history.length > 20) record.history = record.history.slice(-20);
+  renderRecordStrip();
+}
+
+function startBuild() {
+  build = newBuildState();
+  renderDraft();
+}
+
+function selectDraft(idx) { build.selectedDraft = idx; renderDraft(); }
+function confirmDraft() {
+  if (build.selectedDraft == null) return;
+  const player = build.draftOptions[build.selectedDraft];
+  build.draftedPlayer = player;
+  applyDraft(build.roster, player);
+  build.phase = 'practice';
+  build.practiceOptions = pickRandomN(PRACTICE_POOL, 3);
+  build.selectedPractice = null;
+  renderPractice();
+}
+
+function backToDraft() {
+  // Undo draft: rebuild roster and re-apply nothing. Keep draftOptions so user can reconsider.
+  build.roster = blankRoster();
+  build.draftedPlayer = null;
+  build.selectedDraft = null;
+  build.phase = 'draft';
+  renderDraft();
+}
+
+function selectPractice(idx) { build.selectedPractice = idx; renderPractice(); }
+function confirmPractice() {
+  if (build.selectedPractice == null) return;
+  const card = build.practiceOptions[build.selectedPractice];
+  build.practicedCard = card;
+  applyPractice(build.roster, card);
+  build.previewFormation = DEFAULT_FORMATION;
+  build.phase = 'ready';
+  renderReady();
+}
+
+function previewFormation(id) {
+  if (!build) return;
+  build.previewFormation = id;
+  renderReady();
+}
+
+function newDraft() {
+  build = newBuildState();
+  renderDraft();
+}
+
+function runItBack() {
+  // Reuse existing build (roster + practice already applied); new drive.
+  if (!build) { newDraft(); return; }
+  startGame();
+}
+
+function startGame() {
+  G = initialGameState();
+  G.build = build;
+  G.formation = build.previewFormation || DEFAULT_FORMATION;
+  G.mods = computeModifiers(build.roster, G.formation);
+  splashHTML = '';
+  logText = `Two minutes, three timeouts, down by 3 at your own 25. ${build.draftedPlayer.name} (${build.draftedPlayer.pos}) on the field.`;
+  renderGame();
+}
+
+function setFormation(id) {
+  if (!G || G.gameOver) return;
+  if (G.formation === id) return;
+  G.formation = id;
+  G.mods = computeModifiers(G.build.roster, id);
+  const f = getFormation(id);
+  splash(`Personnel: ${f.name} (${f.composition})`, 'result-neutral');
+  renderGame();
+}
+
+function toggleRoster() {
+  if (!G || G.gameOver) return;
+  G.showingRoster = !G.showingRoster;
+  renderGame();
+}
+
+function buildRosterPanel() {
+  const positions = ['QB', 'RB', 'WR', 'TE', 'OL'];
+  const f = getFormation(G.formation);
+  const activeSet = new Set();
+  activeSet.add('QB_0'); activeSet.add('RB_0');
+  for (let i = 0; i < G.build.roster.OL.length; i++) activeSet.add('OL_' + i);
+  for (let i = 0; i < f.activeWR && i < G.build.roster.WR.length; i++) activeSet.add('WR_' + i);
+  for (let i = 0; i < f.activeTE && i < G.build.roster.TE.length; i++) activeSet.add('TE_' + i);
+
+  const rows = positions.flatMap(pos =>
+    G.build.roster[pos].map((p, i) => {
+      const active = activeSet.has(pos + '_' + i);
+      const chips = Object.entries(p.stats).map(([k, v]) => {
+        const label = STAT_LABELS[pos][k] || k;
+        return `<span class="stat-chip"><span class="stat-chip-key">${label}</span><span class="stat-chip-val">${v}</span></span>`;
+      }).join('');
+      const isDunce = p.name.startsWith('Dunce');
+      const nameCls = isDunce ? 'player-row-name rookie' : 'player-row-name';
+      return `
+        <div class="player-row ${active ? '' : 'benched'}">
+          <span class="pos-tag tag-pos-${pos.toLowerCase()}">${pos}</span>
+          <span class="${nameCls}">${p.name}${active ? '' : ' · bench'}</span>
+          <span class="stat-chips">${chips}</span>
+        </div>`;
+    })
+  ).join('');
+
+  return `
+    <div class="section-label">Full roster · ${f.name} (${f.composition})</div>
+    <div class="roster-block">${rows}</div>
+    <div class="kick-btn-row">
+      <button class="btn-confirm" onclick="toggleRoster()">Back to the game →</button>
+    </div>`;
+}
+
+function resetDrive() {
+  if (!build) { goToMenu(); return; }
+  startGame();
+}
+
+// ============================================================================
+// 11. PLAY CALL
+// ============================================================================
+
+function callPlay(playId) {
+  if (G.gameOver) return;
+  const play = PLAYS[playId];
+  if (!play) return;
+
+  const r = resolvePlay(play, G, G.mods);
+
+  // Did it go out of bounds? (only on positive-ish plays that leave the LOS)
+  let wentOB = false;
+  if (r.outcome === 'completion' || r.outcome === 'scramble' || r.outcome === 'run_success' || r.outcome === 'run_fail') {
+    if (r.yards > 0) wentOB = Math.random() < outOfBoundsChance(r.type, G.clock);
+  }
+
+  const clk = clockUsage(r.type, r.outcome, wentOB);
+  G.clock = Math.max(0, G.clock - clk.total);
+  G.clockRunning = !clk.stops;
+
+  const wasFourthDown = G.fourthDownAttempt;
+  G.fourthDownAttempt = false;
+
+  // Terminal outcomes
+  if (r.outcome === 'touchdown') {
+    G.yardline = 100;
+    G.you += 7;
+    splash(`TOUCHDOWN! ${play.name} — in the end zone!`, 'result-good');
+    setLog(`${play.name} scored from ${fieldLabel(G.yardline - r.yards)}.`);
+    endGame(true, 'td');
+    return;
+  }
+
+  // Non-terminal: apply yardage and evaluate
+  G.yardline += r.yards;
+
+  // Safety
+  if (G.yardline < 1) {
+    G.them += 2;
+    splash(`Safety — defense scores 2`, 'result-bad');
+    setLog(`${play.name} pinned for a safety.`);
+    endGame(false, 'safety');
+    return;
+  }
+
+  const obTag = wentOB ? ' — out of bounds' : '';
+  let msg = '';
+  let splashCls = 'result-ok';
+
+  if (r.outcome === 'incompletion') {
+    msg = `${play.name}: pass falls incomplete.`;
+    splashCls = 'result-bad';
+  } else if (r.outcome === 'sack') {
+    msg = `SACK on ${play.name} — ${Math.abs(r.yards)}-yard loss.`;
+    splashCls = 'result-bad';
+  } else if (r.outcome === 'scramble') {
+    msg = `Pocket broke — QB scrambled for ${r.yards}${obTag}.`;
+    splashCls = 'result-big';
+  } else if (r.outcome === 'completion') {
+    if (r.yards >= 25) { msg = `${play.name}: EXPLOSIVE — ${r.yards} yards${obTag}!`; splashCls = 'result-big'; }
+    else if (r.yards >= 14) { msg = `${play.name}: deep strike — ${r.yards} yards${obTag}!`; splashCls = 'result-big'; }
+    else if (r.yards >= 0) msg = `${play.name}: completion for ${r.yards} yard${r.yards!==1?'s':''}${obTag}.`;
+    else msg = `${play.name}: completion for ${r.yards} yards (loss)${obTag}.`;
+  } else if (r.outcome === 'run_success' || r.outcome === 'run_fail') {
+    if (r.yards >= 25) { msg = `${play.name}: BIG ONE — ${r.yards} yards${obTag}!`; splashCls = 'result-big'; }
+    else if (r.yards >= 10) { msg = `${play.name}: busted loose — ${r.yards} yards${obTag}!`; splashCls = 'result-big'; }
+    else if (r.yards > 0) msg = `${play.name}: ran for ${r.yards} yard${r.yards!==1?'s':''}${obTag}.`;
+    else if (r.yards === 0) msg = `${play.name}: stopped for no gain${obTag}.`;
+    else msg = `${play.name}: stuffed for ${r.yards}${obTag}.`;
+  }
+
+  setLog(msg);
+
+  const converted = r.yards >= G.distance;
+
+  if (wasFourthDown && !converted) {
+    splash(`Failed to convert. Turnover on downs.`, 'result-bad');
+    endGame(false, 'turnover_on_downs');
+    return;
+  }
+
+  if (converted) {
+    G.down = 1;
+    G.distance = Math.min(10, 100 - G.yardline);
+    if (splashCls !== 'result-big') splashCls = 'result-good';
+    splash(`${wasFourthDown ? '4TH-DOWN CONVERSION! ' : 'First down! '}${r.yards>=0?'+'+r.yards:r.yards} yds — clock ${fmtClock(G.clock)}`, splashCls);
+  } else {
+    G.down++;
+    G.distance -= r.yards;
+  }
+
+  if (G.clock <= 0) {
+    splash('Clock expires on the play.', 'result-bad');
+    endGame(false, 'clock');
+    return;
+  }
+
+  if (!converted && G.down === 4) {
+    splash(`${r.yards>=0?'+'+r.yards:r.yards} yds — 4th & ${G.distance}, clock ${fmtClock(G.clock)}`, splashCls);
+    G.phase = 'fourth_decision';
+    renderGame();
+    return;
+  }
+
+  if (!converted) {
+    splash(`${r.yards>=0?'+'+r.yards:r.yards} yds — ${ord(G.down)} & ${G.distance}, clock ${fmtClock(G.clock)}`, splashCls);
+  }
+  renderGame();
+}
+
+function kickFG() {
+  if (G.gameOver) return;
+  const dist = 100 - G.yardline + 17;
+  if (dist > 60) return;
+  G.clock = Math.max(0, G.clock - 12);
+  const made = Math.random() < fgProb(G.yardline);
+  if (made) {
+    G.you += 3;
+    if (G.you > G.them)      { splash(`${dist}-yard FG GOOD — YOU WIN!`, 'result-good');   endGame(true,  'fg_win');   return; }
+    if (G.you === G.them)    { splash(`${dist}-yard FG GOOD — tied, to OT!`, 'result-good'); endGame(true,  'fg_tie');   return; }
+    splash(`${dist}-yard FG GOOD, but still down.`, 'result-ok'); endGame(false, 'fg_short'); return;
+  }
+  splash(`${dist}-yard FG NO GOOD.`, 'result-bad');
+  endGame(false, 'fg_miss');
+}
+
+function callTimeout() {
+  if (G.timeouts <= 0 || !G.clockRunning) return;
+  G.timeouts--;
+  G.clockRunning = false;
+  splash(`Timeout — clock stopped`, 'result-neutral');
+  setLog('Timeout called.');
+  renderGame();
+}
+
+function spike() {
+  if (G.clock < 2 || G.fourthDownAttempt) return;
+  G.clock = Math.max(0, G.clock - 2);
+  G.clockRunning = false;
+  G.down++;
+  if (G.clock <= 0) { splash('Clock ran out on the spike.', 'result-bad'); endGame(false, 'clock'); return; }
+  if (G.down === 4) {
+    splash(`Ball spiked — 4th & ${G.distance}, clock ${fmtClock(G.clock)}`, 'result-neutral');
+    setLog('Clock stopped by spike.');
+    G.phase = 'fourth_decision';
+    renderGame(); return;
+  }
+  splash(`Ball spiked — ${ord(G.down)} & ${G.distance}, clock ${fmtClock(G.clock)}`, 'result-neutral');
+  setLog('Clock stopped by spike.');
+  renderGame();
+}
+
+function fourth(choice) {
+  if (choice === 'go') {
+    G.phase = 'offense';
+    G.fourthDownAttempt = true;
+    splash('Going for it on 4th — convert or lose the game.', 'result-neutral');
+    renderGame(); return;
+  }
+  if (choice === 'fg') { kickFG(); }
+}
+
+function endGame(win, reason) {
+  G.gameOver = true;
+  if (reason === 'td' || reason === 'fg_win') recordResult('W');
+  else if (reason === 'fg_tie') recordResult('T');
+  else recordResult('L');
+  renderGameover(win, reason);
+}
+
+// ============================================================================
+// BOOT
+// ============================================================================
+
+renderMenu();
+renderRecordStrip();
+
+</script>
+</body>
+</html>
